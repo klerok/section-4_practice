@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Streams Lab</title>
+  </head>
+  <body>
+    <h1>Медиа</h1>
+    <select id="mediaSelect"></select>
+    <video id="player" controls width="640"></video>
+
+    <h1>Архив</h1>
+    <form id="zipForm" method="GET" action="/api/archive">
+      <div id="fileList"></div>
+      <button type="submit">Скачать ZIP</button>
+    </form>
+
+    <script>
+      async function loadMedia() {
+        const list = await fetch("/api/media").then((r) => r.json());
+        const sel = document.getElementById("mediaSelect");
+        const player = document.getElementById("player");
+        sel.innerHTML = list
+          .map((f) => `<option value="${f.name}">${f.name}</option>`)
+          .join("");
+        const setSrc = () => {
+          player.src = "/api/stream/" + encodeURIComponent(sel.value);
+        };
+        sel.onchange = setSrc;
+        if (list.length) setSrc();
+      }
+
+      function fmtSize(n) {
+        if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + " МБ";
+        return (n / 1024).toFixed(1) + " КБ";
+      }
+
+      async function loadFiles() {
+        const list = await fetch("/api/files").then((r) => r.json());
+        document.getElementById("fileList").innerHTML = list
+          .map(
+            (f) =>
+              `<label><input type="checkbox" name="files" value="${f.name}" />
+             ${f.name} (${fmtSize(f.size)})</label><br/>`
+          )
+          .join("");
+      }
+
+      loadMedia();
+      loadFiles();
+    </script>
+  </body>
+</html>

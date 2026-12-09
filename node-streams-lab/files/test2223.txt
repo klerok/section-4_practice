@@ -1,0 +1,134 @@
+Node Streams Lab — sample file test2223.txt (larger payload)
+
+Purpose: give /api/archive and the UI checkboxes files of different sizes.
+This file is intentionally longer than file2.txt.
+
+Section A — streams primer
+---------------------------
+Readable streams emit data in chunks. Writable streams accept chunks.
+Transform streams sit in the middle and change data as it flows through.
+When a writable returns false from write(), wait for the drain event
+before writing more. That is backpressure in practice.
+
+Section B — HTTP media streaming
+--------------------------------
+Browsers send Range: bytes=START-END when seeking in <video> or <audio>.
+The server opens createReadStream(path, { start, end }) and answers with
+status 206, Content-Range, Accept-Ranges, Content-Length, and Content-Type.
+If the client asks past EOF, respond with 416 and Content-Range: bytes */SIZE.
+
+Section C — zip on the fly
+--------------------------
+archiver('zip') acts like a readable/transform stream. Pipe it to res,
+append real files with archive.file(), add virtual text with archive.append(),
+then await archive.finalize(). On client disconnect, call archive.abort().
+
+Section D — filler lines (grow file size)
+-----------------------------------------
+001 Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+002 Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+003 Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
+004 Duis aute irure dolor in reprehenderit in voluptate velit esse.
+005 Excepteur sint occaecat cupidatat non proident, sunt in culpa.
+006 Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.
+007 Nullam varius, turpis et commodo pharetra, est eros bibendum elit.
+008 Proin pellentesque, nisl nec dictum malesuada, odio neque.
+009 Aliquam erat volutpat. Nunc eleifend leo vitae magna.
+010 In id erat non orci commodo lobortis. Proin pretium.
+011 Nam quis nulla. Integer malesuada. In in enim a arcu.
+012 Aliquam libero. Proin nisl sem, consequat nec.
+013 Vestibulum ante ipsum primis in faucibus orci luctus.
+014 Morbi in sem quis dui placerat ornare. Pellentesque odio.
+015 Praesent blandit laoreet nibh. Fusce convallis metus id.
+016 Etiam ultricies nisi vel augue. Curabitur ullamcorper.
+017 Aenean viverra rhoncus pede. Phasellus leo dolor.
+018 Fusce wisi. Donec quis nibh at felis congue commodo.
+019 Aenean fermentum. Etiam euismod. Nam ipsum.
+020 Maecenas aliquet accumsan leo. Etiam imperdiet.
+021 Integer in mauris eu nibh euismod gravida.
+022 Duis bibendum, lectus ut viverra rhoncus.
+023 Suspendisse nisl. Donec vitae dolor. Nullam tristique.
+024 Quisque porta. Vivamus nibh. Donec lacus.
+025 Sed ac risus. Phasellus lacinia, magna a ullamcorper.
+026 Class aptent taciti sociosqu ad litora torquent.
+027 Per conubia nostra, per inceptos hymenaeos.
+028 In hac habitasse platea dictumst. Integer tempus.
+029 Vivamus ac leo pretium faucibus. Nunc interdum.
+030 Nulla facilisi. Integer lacinia sollicitudin massa.
+031 Cras metus. Sed aliquet risus a tortor.
+032 Integer id quam. Morbi mi. Quisque nisl felis.
+033 Vestibulum iaculis lacinia est. Proin dictum.
+034 Elementum velit. Fusce sagittis, wisi rhoncus.
+035 Auctor nisl tempor id. Interdum et malesuada.
+036 Fames ac ante ipsum primis in faucibus.
+037 Orci luctus et ultrices posuere cubilia Curae.
+038 Mauris tincidunt sem sed arcu. Nunc posuere.
+039 Purus vel nisl. Integer lacinia. Sed hendrerit.
+040 Mauris ac felis vel velit tristique semper.
+041 Nam congue, pede vitae dapibus aliquet.
+042 Etiam rhoncus. Maecenas tempus, tellus eget.
+043 Condimentum rhoncus, sem quam semper libero.
+044 Sit amet adipiscing sem neque sed ipsum.
+045 Nam quam nunc, blandit vel, luctus pulvinar.
+046 Hendrerit id, ante. Nunc eu ullamcorper orci.
+047 Quisque ornare tortor at risus. Vivamus.
+048 Quisque facilisis erat eget tortor. Integer.
+049 Vitae libero ac risus egestas placerat.
+050 Aenean lectus elit, fermentum non.
+051 Felis non, massa. Fusce eleifend neque.
+052 Ligula rhoncus pretium. Nunc nulla.
+053 Vestibulum dapibus, mauris nec malesuada.
+054 Fringilla, nisl sit amet feugiat tincidunt.
+055 Lorem ipsum dolor sit amet, consectetuer.
+056 Adipiscing elit. Nunc at libero. Sed.
+057 Accumsan orci. Donec sit amet eros.
+058 Lorem ipsum dolor sit amet, consectetuer.
+059 Adipiscing elit. Mauris adipiscing.
+060 Nulla facilisi. Etiam diam. Nulla.
+061 Ullamcorper. Pellentesque ante. Nulla.
+062 Facilisi. Praesent vestibulum molestie.
+063 Lacus. Aenean nonummy hendrerit mauris.
+064 Phasellus porta. Fusce suscipit.
+065 Varius mi. Cum sociis natoque.
+066 Penatibus et magnis dis parturient.
+067 Montes, nascetur ridiculus mus.
+068 Nulla dui. Fusce risus nisl.
+069 Viverra quis, laoreet et, pretium.
+070 Ac, nisi. Curabitur ligula sapien.
+071 Tincidunt non, euismod vitae.
+072 Eleifend ac, enim. Aliquam lorem ante.
+073 Dapibus in, viverra quis, feugiat.
+074 A, tellus. Phasellus viverra nulla.
+075 Ut metus varius laoreet. Quisque.
+076 Rutrum. Aenean imperdiet. Etiam.
+077 Ultricies nisi vel augue. Curabitur.
+078 Ullamcorper ultricies nisi. Nam eget.
+079 Dui. Etiam rhoncus. Maecenas.
+080 Tempus, tellus eget condimentum.
+081 Rhoncus, sem quam semper libero.
+082 Sit amet adipiscing sem neque.
+083 Sed ipsum. Nam quam nunc.
+084 Blandit vel, luctus pulvinar.
+085 Hendrerit id, ante. Nunc eu.
+086 Ullamcorper orci. Quisque ornare.
+087 Tortor at risus. Vivamus quis.
+088 Mi. Phasellus a est. Phasellus.
+089 Magna. In hac habitasse platea.
+090 Dictumst. Pellentesque habitant.
+091 Morbi tristique senectus et netus.
+092 Et malesuada fames ac turpis.
+093 Egestas. Proin pharetra nonummy.
+094 Pede. Mauris et orci. Aenean.
+095 Nec lorem. In porttitor. Donec.
+096 Laoreet nonummy. Suspendisse dui.
+097 Purus, vehicula ut, placerat ac.
+098 Tempor lectus. Cras dapibus.
+099 Vivamus elementum semper nisi.
+100 Aenean vulputate eleifend tellus.
+
+Checksum-ish trailer for uniqueness:
+test2223 | streams | zip | range | path-traversal | pipeline | 2026
+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+################################################################

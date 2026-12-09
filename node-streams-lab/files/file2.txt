@@ -1,0 +1,24 @@
+Node Streams Lab — sample file #2
+
+This is a medium-sized text file for ZIP archive testing.
+It should be noticeably larger than a one-line stub, but still small
+enough to keep in the repository.
+
+Line 01: backpressure keeps producers from overwhelming consumers.
+Line 02: pipeline() wires streams and cleans up on errors.
+Line 03: HTTP Range requests enable seeking in media players.
+Line 04: 206 Partial Content returns only the requested byte range.
+Line 05: 416 Range Not Satisfiable means the range was invalid.
+Line 06: Path Traversal must be blocked with path.resolve checks.
+Line 07: archiver can stream a ZIP straight into an HTTP response.
+Line 08: never call archive.pipe(res) before validating all files.
+Line 09: remember to call archive.finalize() or the download hangs.
+Line 10: Content-Length for inclusive ranges is end - start + 1.
+
+Repeated block for size:
+alpha bravo charlie delta echo foxtrot golf hotel india juliet
+kilo lima mike november oscar papa quebec romeo sierra tango
+uniform victor whiskey xray yankee zulu 0123456789 abcdefghij
+
+More filler text so file2.txt is clearly bigger than an empty file
+and smaller than test2223.txt used beside it in the same folder.
