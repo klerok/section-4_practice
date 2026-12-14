@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Генератор документов — заказы</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #0f766e;
+      --accent-hover: #0d9488;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+    }
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 20px;
+      padding: 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    select {
+      min-width: 200px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      font: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      color: #fff;
+      background: var(--accent);
+    }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    .btn.secondary {
+      background: #374151;
+    }
+    .btn.secondary:hover { background: #4b5563; }
+    .btn.ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .btn.ghost:hover {
+      background: #ecfdf5;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: #fafafa;
+    }
+    tr:last-child td { border-bottom: none; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: #e5e7eb;
+    }
+    .status.paid { background: #d1fae5; color: #065f46; }
+    .status.new { background: #dbeafe; color: #1e40af; }
+    .status.cancelled { background: #fee2e2; color: var(--danger); }
+    .error {
+      margin-top: 12px;
+      color: var(--danger);
+    }
+    .money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Панель документов</h1>
+    <p class="subtitle">Просмотр заказов, PDF-накладные и экспорт в Excel</p>
+
+    <div class="toolbar">
+      <label>
+        Фильтр по статусу
+        <select id="statusFilter">
+          <option value="">Все</option>
+          <option value="new">Новые</option>
+          <option value="paid">Оплаченные</option>
+          <option value="cancelled">Отменённые</option>
+        </select>
+      </label>
+      <button type="button" id="exportExcelBtn">Экспорт в Excel (.xlsx)</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Номер</th>
+            <th>Дата</th>
+            <th>Клиент</th>
+            <th>Статус</th>
+            <th>Позиций</th>
+            <th>Сумма</th>
+            <th>Документы</th>
+          </tr>
+        </thead>
+        <tbody id="ordersBody">
+          <tr><td colspan="7">Загрузка…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="errorBox" class="error" hidden></p>
+  </main>
+
+  <script>
+    const statusLabels = {
+      new: 'Новый',
+      paid: 'Оплачен',
+      cancelled: 'Отменён',
+    };
+
+    const statusFilter = document.getElementById('statusFilter');
+    const ordersBody = document.getElementById('ordersBody');
+    const errorBox = document.getElementById('errorBox');
+    const exportExcelBtn = document.getElementById('exportExcelBtn');
+
+    function formatMoney(value) {
+      return Number(value).toLocaleString('ru-RU', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }) + ' ₽';
+    }
+
+    function currentStatus() {
+      return statusFilter.value;
+    }
+
+    function ordersUrl() {
+      const status = currentStatus();
+      return status ? `/api/orders?status=${encodeURIComponent(status)}` : '/api/orders';
+    }
+
+    function excelUrl() {
+      const status = currentStatus();
+      return status
+        ? `/api/orders/export/xlsx?status=${encodeURIComponent(status)}`
+        : '/api/orders/export/xlsx';
+    }
+
+    function showError(message) {
+      errorBox.hidden = !message;
+      errorBox.textContent = message || '';
+    }
+
+    async function loadOrders() {
+      showError('');
+      ordersBody.innerHTML = '<tr><td colspan="7">Загрузка…</td></tr>';
+      try {
+        const res = await fetch(ordersUrl());
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || `Ошибка ${res.status}`);
+        }
+        const orders = await res.json();
+        if (!orders.length) {
+          ordersBody.innerHTML = '<tr><td colspan="7">Заказов нет</td></tr>';
+          return;
+        }
+
+        ordersBody.innerHTML = orders.map((order) => `
+          <tr>
+            <td>${order.number}</td>
+            <td>${order.date}</td>
+            <td>
+              <div>${order.customer.name}</div>
+              <div style="color:#6b7280;font-size:0.85rem">${order.customer.email}</div>
+            </td>
+            <td><span class="status ${order.status}">${statusLabels[order.status] || order.status}</span></td>
+            <td>${order.itemsCount}</td>
+            <td class="money">${formatMoney(order.total)}</td>
+            <td>
+              <div class="actions">
+                <a class="btn ghost" href="/api/orders/${order.id}/pdf" target="_blank" rel="noopener">Открыть PDF</a>
+                <a class="btn secondary" href="/api/orders/${order.id}/pdf?download=1">Скачать PDF</a>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        ordersBody.innerHTML = '<tr><td colspan="7">Не удалось загрузить заказы</td></tr>';
+        showError(err.message);
+      }
+    }
+
+    statusFilter.addEventListener('change', loadOrders);
+    exportExcelBtn.addEventListener('click', () => {
+      window.location.href = excelUrl();
+    });
+
+    loadOrders();
+  </script>
+</body>
+</html>
