@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Оптимизация изображений</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Оптимизация изображений</h1>
+      <p class="subtitle">
+        JPEG / PNG / WebP · до 5 МБ · WebP + водяной знак
+      </p>
+
+      <section>
+        <h2>Загрузка</h2>
+        <form id="upload-form">
+          <div class="field">
+            <label for="image">Файл</label>
+            <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required />
+          </div>
+          <div class="field">
+            <label for="watermark">Водяной знак</label>
+            <input
+              id="watermark"
+              name="watermark"
+              type="text"
+              maxlength="30"
+              placeholder="Необязательно, до 30 символов"
+            />
+          </div>
+          <div class="field">
+            <label for="quality">Качество WebP</label>
+            <div class="quality-row">
+              <input id="quality" name="quality" type="range" min="30" max="95" value="80" />
+              <output id="quality-value" for="quality">80</output>
+            </div>
+          </div>
+          <button class="btn-primary" type="submit" id="submit-btn">Загрузить</button>
+        </form>
+        <div id="error" role="alert"></div>
+      </section>
+
+      <section>
+        <h2>Галерея</h2>
+        <p id="empty">Пока нет загруженных изображений.</p>
+        <div id="gallery" class="gallery"></div>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById("upload-form");
+      const qualityInput = document.getElementById("quality");
+      const qualityValue = document.getElementById("quality-value");
+      const errorBox = document.getElementById("error");
+      const gallery = document.getElementById("gallery");
+      const empty = document.getElementById("empty");
+      const submitBtn = document.getElementById("submit-btn");
+
+      qualityInput.addEventListener("input", () => {
+        qualityValue.textContent = qualityInput.value;
+      });
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.classList.add("visible");
+      }
+
+      function clearError() {
+        errorBox.textContent = "";
+        errorBox.classList.remove("visible");
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      function renderGallery(items) {
+        gallery.innerHTML = "";
+        empty.style.display = items.length ? "none" : "block";
+
+        for (const item of items) {
+          const card = document.createElement("article");
+          card.className = "card";
+          card.dataset.id = item.id;
+
+          const img = document.createElement("img");
+          img.src = item.thumbUrl;
+          img.alt = "Превью " + item.format;
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+
+          const formatEl = document.createElement("div");
+          formatEl.className = "format";
+          formatEl.textContent = item.format || "image";
+
+          const sizes = document.createElement("div");
+          sizes.className = "sizes";
+          sizes.textContent =
+            formatBytes(item.originalSize) +
+            " → " +
+            formatBytes(item.finalSize) +
+            " · −" +
+            item.compressionPercent +
+            "%";
+
+          const actions = document.createElement("div");
+          actions.className = "actions";
+
+          const fullLink = document.createElement("a");
+          fullLink.href = item.fullUrl;
+          fullLink.target = "_blank";
+          fullLink.rel = "noopener";
+          fullLink.textContent = "Полная версия";
+
+          actions.appendChild(fullLink);
+          meta.append(formatEl, sizes, actions);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-danger";
+          delBtn.textContent = "Удалить";
+          delBtn.addEventListener("click", () => deleteImage(item.id));
+
+          card.append(img, meta, delBtn);
+          gallery.appendChild(card);
+        }
+      }
+
+      async function loadGallery() {
+        try {
+          const res = await fetch("/api/images");
+          if (!res.ok) throw new Error("Не удалось загрузить список");
+          const items = await res.json();
+          renderGallery(items);
+        } catch (err) {
+          showError(err.message || "Ошибка загрузки галереи");
+        }
+      }
+
+      async function deleteImage(id) {
+        clearError();
+        try {
+          const res = await fetch("/api/images/" + encodeURIComponent(id), {
+            method: "DELETE",
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showError(data.error || "Не удалось удалить");
+            return;
+          }
+          await loadGallery();
+        } catch {
+          showError("Сеть недоступна при удалении");
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearError();
+
+        const fileInput = document.getElementById("image");
+        if (!fileInput.files.length) {
+          showError("Выберите файл");
+          return;
+        }
+
+        const fd = new FormData();
+        fd.append("image", fileInput.files[0]);
+        fd.append("watermark", document.getElementById("watermark").value);
+        fd.append("quality", qualityInput.value);
+
+        submitBtn.disabled = true;
+        try {
+          const res = await fetch("/api/images", {
+            method: "POST",
+            body: fd,
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            showError(data.error || "Ошибка загрузки (" + res.status + ")");
+            return;
+          }
+
+          form.reset();
+          qualityInput.value = "80";
+          qualityValue.textContent = "80";
+          await loadGallery();
+        } catch {
+          showError("Сеть недоступна при загрузке");
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      loadGallery();
+    </script>
+  </body>
+</html>
