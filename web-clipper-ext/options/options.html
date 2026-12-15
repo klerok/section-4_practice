@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Настройки Web Clipper</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="panel">
+    <h1>Настройки Web Clipper</h1>
+    <p class="hint">Параметры синхронизируются через chrome.storage.sync.</p>
+
+    <form id="settings-form">
+      <label class="field">
+        <span>Цвет фона бейджа</span>
+        <input type="color" id="badge-color" name="badgeColor" value="#1f1f1f" />
+      </label>
+
+      <label class="field">
+        <span>Максимум записей (10–200)</span>
+        <input
+          type="number"
+          id="max-items"
+          name="maxItems"
+          min="10"
+          max="200"
+          step="1"
+          value="50"
+          required
+        />
+      </label>
+
+      <label class="field checkbox">
+        <input type="checkbox" id="auto-mark-read" name="autoMarkRead" checked />
+        <span>Автоматически отмечать запись прочитанной при переходе по ссылке</span>
+      </label>
+
+      <div class="actions">
+        <button type="submit" class="btn">Сохранить</button>
+        <p id="save-status" class="save-status" hidden></p>
+      </div>
+    </form>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

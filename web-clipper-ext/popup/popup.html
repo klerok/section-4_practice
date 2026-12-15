@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Clipper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <h1>Web Clipper</h1>
+      <p class="subtitle">Цитаты и закладки</p>
+    </div>
+    <button type="button" id="save-tab-btn" class="btn btn-primary">
+      Сохранить текущую вкладку
+    </button>
+  </header>
+
+  <p id="status" class="status" hidden></p>
+
+  <section class="toolbar">
+    <input
+      type="search"
+      id="search-input"
+      class="search"
+      placeholder="Поиск по тексту, заголовку или URL…"
+      autocomplete="off"
+    />
+    <div class="filters" role="group" aria-label="Фильтр записей">
+      <button type="button" class="filter-btn is-active" data-filter="all">Все</button>
+      <button type="button" class="filter-btn" data-filter="unread">Непрочитанные</button>
+      <button type="button" class="filter-btn" data-filter="quotes">Только цитаты</button>
+    </div>
+  </section>
+
+  <ul id="clips-list" class="clips-list"></ul>
+  <p id="empty-state" class="empty-state" hidden>Записей пока нет</p>
+
+  <footer class="footer">
+    <button type="button" id="clear-read-btn" class="btn btn-ghost">Очистить прочитанные</button>
+    <button type="button" id="export-btn" class="btn btn-ghost">Экспорт JSON</button>
+    <button type="button" id="options-btn" class="btn btn-link">Настройки</button>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
