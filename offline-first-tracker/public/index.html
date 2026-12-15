@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline-first трекер заявок</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <div class="header-top">
+          <h1>Трекер заявок</h1>
+          <span id="network-status" class="network-status is-online">Онлайн</span>
+        </div>
+        <p class="subtitle">
+          Offline-first: данные живут в IndexedDB, сервер догоняет через Outbox.
+        </p>
+        <div class="toolbar">
+          <p class="queue-line">
+            В очереди на отправку:
+            <strong id="queue-count">0</strong>
+          </p>
+          <button type="button" id="sync-now" class="btn-primary">
+            Синхронизировать сейчас
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <section class="panel" aria-labelledby="create-heading">
+          <h2 id="create-heading">Новая заявка</h2>
+          <form id="task-form" class="task-form">
+            <label class="field">
+              <span>Название</span>
+              <input
+                id="task-title"
+                name="title"
+                type="text"
+                placeholder="Например: проверить датчик на складе"
+                required
+                autocomplete="off"
+              />
+            </label>
+            <label class="field">
+              <span>Приоритет</span>
+              <select id="task-priority" name="priority">
+                <option value="high">Высокий</option>
+                <option value="medium" selected>Средний</option>
+                <option value="low">Низкий</option>
+              </select>
+            </label>
+            <button type="submit" class="btn-primary">Добавить</button>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="list-heading">
+          <h2 id="list-heading">Список задач</h2>
+          <p id="empty-state" class="empty-state" hidden>
+            Пока нет задач — добавьте первую заявку.
+          </p>
+          <ul id="task-list" class="task-list"></ul>
+        </section>
+
+        <section class="panel" aria-labelledby="log-heading">
+          <h2 id="log-heading">Лог синхронизации</h2>
+          <ul id="sync-log" class="sync-log"></ul>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
