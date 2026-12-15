@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1f1f1f" />
+  <meta name="description" content="DevPulse — технический дайджест с PWA и стратегиями кэширования" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <title>DevPulse — Технический дайджест</title>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="brand">
+        <img src="/icons/icon-192.png" alt="DevPulse" width="48" height="48" />
+        <div>
+          <h1>DevPulse</h1>
+          <p>Технический дайджест · PWA caching lab</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="installBtn" class="btn btn-accent" type="button" hidden>
+          Установить приложение
+        </button>
+        <button id="refreshBtn" class="btn" type="button">Обновить данные</button>
+        <button id="reloadBtn" class="btn btn-secondary" type="button">Перезагрузить</button>
+      </div>
+
+      <div class="status-bar">
+        <div id="networkChip" class="chip">
+          <span class="label">Сеть</span>
+          <span id="networkStatus" class="value">—</span>
+        </div>
+        <div class="chip">
+          <span class="label">Service Worker</span>
+          <span id="swStatus" class="value">Проверка…</span>
+        </div>
+        <div class="chip">
+          <span class="label">Стратегии</span>
+          <span class="value">NF · SWR · CF</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="layout">
+      <article class="panel">
+        <div class="panel-header">
+          <h2>Новости</h2>
+          <span id="newsTime" class="meta">Network-First</span>
+        </div>
+        <ul id="newsList" class="list">
+          <li class="empty">Загрузка…</li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <h2>Шпаргалки</h2>
+          <span id="tipsTime" class="meta">Stale-While-Revalidate</span>
+        </div>
+        <ul id="tipsList" class="list">
+          <li class="empty">Загрузка…</li>
+        </ul>
+      </article>
+    </section>
+
+    <aside class="strategy-note">
+      <h2>Как проверять кэш</h2>
+      <ul>
+        <li><strong>Новости (Network-First)</strong> — «Обновить данные» сразу меняет serverTime при сети.</li>
+        <li><strong>Советы (SWR)</strong> — первый клик мгновенно отдаёт кэш (старое updatedAt), следующий — уже обновлённый.</li>
+        <li><strong>Offline</strong> — DevTools → Network → Offline, F5; /unknown-page → offline.html.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

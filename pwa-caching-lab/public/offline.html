@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1f1f1f" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <title>Офлайн — DevPulse</title>
+</head>
+<body>
+  <main class="offline-page">
+    <section class="offline-card">
+      <h1>Вы офлайн</h1>
+      <p>
+        Страница недоступна без сети и не найдена в кэше.
+        Проверьте соединение и попробуйте снова.
+      </p>
+      <div class="offline-actions">
+        <button class="btn" type="button" onclick="location.reload()">
+          Попробовать снова
+        </button>
+        <a class="btn btn-secondary" href="/">На главную</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "pwa-caching-lab",
+  "version": "1.0.0",
+  "description": "PWA lab: manifest, Service Worker, Cache-First / Network-First / Stale-While-Revalidate",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "icons": "node scripts/generate-icons.js"
+  },
+  "keywords": ["pwa", "service-worker", "caching"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
