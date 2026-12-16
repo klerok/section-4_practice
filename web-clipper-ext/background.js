@@ -2,26 +2,15 @@ import { addClip, getClips, getSettings } from './utils/storage.js';
 
 const SYSTEM_URL_RE = /^(chrome|edge|about|chrome-extension|devtools):/i;
 
-/** Пока true — onChanged не перетирает краткий flash на бейдже */
 let badgeFlashUntil = 0;
 
-/**
- * Обновляет бейдж иконки: число непрочитанных записей.
- */
 async function updateBadge() {
-  if (Date.now() < badgeFlashUntil) {
-    return;
-  }
+  if (Date.now() < badgeFlashUntil) return;
 
   const [clips, settings] = await Promise.all([getClips(), getSettings()]);
   const unread = clips.filter((clip) => !clip.read).length;
 
-  let text = '';
-  if (unread > 99) {
-    text = '99+';
-  } else if (unread > 0) {
-    text = String(unread);
-  }
+  const text = unread > 99 ? '99+' : unread > 0 ? String(unread) : '';
 
   await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({
@@ -29,11 +18,6 @@ async function updateBadge() {
   });
 }
 
-/**
- * Краткая визуальная обратная связь на бейдже.
- * @param {string} text
- * @param {string} color
- */
 async function flashBadge(text, color = '#2e7d32') {
   badgeFlashUntil = Date.now() + 850;
   await chrome.action.setBadgeText({ text });
@@ -85,8 +69,6 @@ function registerContextMenus() {
   });
 }
 
-// --- Слушатели строго на верхнем уровне ---
-
 chrome.runtime.onInstalled.addListener(() => {
   registerContextMenus();
   updateBadge();
@@ -119,9 +101,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command !== 'save-current-tab') {
-    return;
-  }
+  if (command !== 'save-current-tab') return;
 
   const [tab] = await chrome.tabs.query({
     active: true,
@@ -133,7 +113,5 @@ chrome.commands.onCommand.addListener(async (command) => {
 chrome.storage.onChanged.addListener((changes, areaName) => {
   const clipsChanged = areaName === 'local' && changes.clips;
   const settingsChanged = areaName === 'sync' && changes.settings;
-  if (clipsChanged || settingsChanged) {
-    updateBadge();
-  }
+  if (clipsChanged || settingsChanged) updateBadge();
 });

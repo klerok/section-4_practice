@@ -1,8 +1,3 @@
-/**
- * Page Lens — Content Script
- * Анализ DOM, Shadow DOM виджет, обработка команд от popup
- */
-
 (function () {
   'use strict';
 
@@ -18,19 +13,14 @@
     els: null
   };
 
-  // ─── Часть 1: сбор статистики ───────────────────────────────────────────
-
   function collectPageStats() {
-    const host = document.getElementById(HOST_ID);
     let wordCount = 0;
 
     if (document.body) {
       const clone = document.body.cloneNode(true);
       const widgetClone = clone.querySelector(`#${HOST_ID}`);
       if (widgetClone) widgetClone.remove();
-      const text = (clone.innerText || '')
-        .replace(/\s+/g, ' ')
-        .trim();
+      const text = (clone.innerText || '').replace(/\s+/g, ' ').trim();
       wordCount = text ? text.split(' ').filter(Boolean).length : 0;
     }
 
@@ -49,7 +39,6 @@
           externalLinksCount += 1;
         }
       } catch {
-        // невалидный href — пропускаем
       }
     }
 
@@ -71,8 +60,6 @@
     };
   }
 
-  // ─── Подсветка элементов страницы ───────────────────────────────────────
-
   function clearHeadingHighlights() {
     document.querySelectorAll(`[${HIGHLIGHT_HEADINGS_ATTR}]`).forEach((el) => {
       el.style.outline = '';
@@ -91,11 +78,8 @@
 
   function setHighlightHeadings(enabled) {
     state.highlightHeadings = Boolean(enabled);
-    if (state.highlightHeadings) {
-      applyHeadingHighlights();
-    } else {
-      clearHeadingHighlights();
-    }
+    if (state.highlightHeadings) applyHeadingHighlights();
+    else clearHeadingHighlights();
     syncWidgetControls();
   }
 
@@ -120,15 +104,10 @@
 
   function setHighlightImages(enabled) {
     state.highlightImages = Boolean(enabled);
-    if (state.highlightImages) {
-      applyImageHighlights();
-    } else {
-      clearImageHighlights();
-    }
+    if (state.highlightImages) applyImageHighlights();
+    else clearImageHighlights();
     syncWidgetControls();
   }
-
-  // ─── Виджет Visibility ──────────────────────────────────────────────────
 
   function setWidgetVisible(visible) {
     state.widgetVisible = Boolean(visible);
@@ -172,8 +151,7 @@
       val.className = 'stat-value';
       val.textContent = value;
 
-      row.appendChild(lab);
-      row.appendChild(val);
+      row.append(lab, val);
       statsList.appendChild(row);
     }
   }
@@ -201,7 +179,7 @@
       if (response?.ok && state.els) {
         state.els.noteArea.value = response.note || '';
       }
-    } catch (err) {
+    } catch {
       setNoteStatus('Не удалось загрузить заметку', true);
     }
   }
@@ -224,8 +202,6 @@
       setNoteStatus(err.message || 'Ошибка сохранения', true);
     }
   }
-
-  // ─── Часть 2: Shadow DOM виджет ─────────────────────────────────────────
 
   function mountWidget() {
     if (document.getElementById(HOST_ID)) return;
@@ -407,8 +383,7 @@
     collapseBtn.type = 'button';
     collapseBtn.textContent = 'Свернуть';
 
-    header.appendChild(title);
-    header.appendChild(collapseBtn);
+    header.append(title, collapseBtn);
 
     const body = document.createElement('div');
     body.className = 'body';
@@ -426,7 +401,6 @@
     const refreshBtn = document.createElement('button');
     refreshBtn.type = 'button';
     refreshBtn.textContent = 'Обновить';
-
     toolbar.appendChild(refreshBtn);
 
     const togglesTitle = document.createElement('p');
@@ -442,8 +416,7 @@
     toggleHeadings.type = 'checkbox';
     const toggleHeadingsText = document.createElement('span');
     toggleHeadingsText.textContent = 'Подсветить заголовки (H1–H3)';
-    toggleHeadingsLabel.appendChild(toggleHeadings);
-    toggleHeadingsLabel.appendChild(toggleHeadingsText);
+    toggleHeadingsLabel.append(toggleHeadings, toggleHeadingsText);
 
     const toggleImagesLabel = document.createElement('label');
     toggleImagesLabel.className = 'toggle';
@@ -451,11 +424,9 @@
     toggleImages.type = 'checkbox';
     const toggleImagesText = document.createElement('span');
     toggleImagesText.textContent = 'Показать img без alt';
-    toggleImagesLabel.appendChild(toggleImages);
-    toggleImagesLabel.appendChild(toggleImagesText);
+    toggleImagesLabel.append(toggleImages, toggleImagesText);
 
-    toggles.appendChild(toggleHeadingsLabel);
-    toggles.appendChild(toggleImagesLabel);
+    toggles.append(toggleHeadingsLabel, toggleImagesLabel);
 
     const noteTitle = document.createElement('p');
     noteTitle.className = 'section-title';
@@ -479,24 +450,22 @@
     const noteStatus = document.createElement('span');
     noteStatus.className = 'status';
 
-    noteActions.appendChild(saveBtn);
-    noteActions.appendChild(noteStatus);
+    noteActions.append(saveBtn, noteStatus);
 
-    body.appendChild(statsTitle);
-    body.appendChild(statsList);
-    body.appendChild(toolbar);
-    body.appendChild(togglesTitle);
-    body.appendChild(toggles);
-    body.appendChild(noteTitle);
-    body.appendChild(domainLabel);
-    body.appendChild(noteArea);
-    body.appendChild(noteActions);
+    body.append(
+      statsTitle,
+      statsList,
+      toolbar,
+      togglesTitle,
+      toggles,
+      noteTitle,
+      domainLabel,
+      noteArea,
+      noteActions
+    );
 
-    panel.appendChild(header);
-    panel.appendChild(body);
-
-    shadow.appendChild(style);
-    shadow.appendChild(panel);
+    panel.append(header, body);
+    shadow.append(style, panel);
 
     state.els = {
       panel,
@@ -511,33 +480,19 @@
       noteStatus
     };
 
-    collapseBtn.addEventListener('click', () => {
-      setCollapsed(!state.collapsed);
-    });
-
+    collapseBtn.addEventListener('click', () => setCollapsed(!state.collapsed));
     refreshBtn.addEventListener('click', () => {
       updateStatsUI();
       if (state.highlightHeadings) applyHeadingHighlights();
       if (state.highlightImages) applyImageHighlights();
     });
-
-    toggleHeadings.addEventListener('change', () => {
-      setHighlightHeadings(toggleHeadings.checked);
-    });
-
-    toggleImages.addEventListener('change', () => {
-      setHighlightImages(toggleImages.checked);
-    });
-
-    saveBtn.addEventListener('click', () => {
-      saveDomainNote();
-    });
+    toggleHeadings.addEventListener('change', () => setHighlightHeadings(toggleHeadings.checked));
+    toggleImages.addEventListener('change', () => setHighlightImages(toggleImages.checked));
+    saveBtn.addEventListener('click', () => saveDomainNote());
 
     updateStatsUI();
     loadDomainNote();
   }
-
-  // ─── Часть 3: Message Passing ───────────────────────────────────────────
 
   function getRuntimeState() {
     return {
@@ -553,10 +508,9 @@
 
     if (message.type === 'GET_STATS') {
       try {
-        const stats = collectPageStats();
         sendResponse({
           ok: true,
-          stats,
+          stats: collectPageStats(),
           state: getRuntimeState()
         });
       } catch (err) {
@@ -601,11 +555,8 @@
         }
       }
       sendResponse({ ok: true });
-      return;
     }
   });
-
-  // ─── Старт ──────────────────────────────────────────────────────────────
 
   if (document.body) {
     mountWidget();

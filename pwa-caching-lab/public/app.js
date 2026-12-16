@@ -14,11 +14,7 @@
 
   function formatTime(iso) {
     if (!iso) return 'нет данных';
-    try {
-      return new Date(iso).toLocaleString('ru-RU');
-    } catch {
-      return iso;
-    }
+    return new Date(iso).toLocaleString('ru-RU');
   }
 
   function setNetworkStatus(online) {
@@ -35,39 +31,35 @@
       return;
     }
 
-    if (!items.length) {
-      newsList.innerHTML = '<li class="empty">Новостей пока нет.</li>';
-    } else {
-      newsList.innerHTML = items
-        .map(
-          (item) => `
+    newsList.innerHTML = items.length
+      ? items
+          .map(
+            (item) => `
         <li class="card">
           <span class="badge">${item.category}</span>
           <h3>${item.title}</h3>
           <p>${item.summary}</p>
         </li>`
-        )
-        .join('');
-    }
+          )
+          .join('')
+      : '<li class="empty">Новостей пока нет.</li>';
 
     newsTime.textContent = `serverTime: ${formatTime(payload?.serverTime)}`;
   }
 
   function renderTips(payload) {
     const items = payload?.items || [];
-    if (!items.length) {
-      tipsList.innerHTML = '<li class="empty">Советов пока нет.</li>';
-    } else {
-      tipsList.innerHTML = items
-        .map(
-          (item) => `
+    tipsList.innerHTML = items.length
+      ? items
+          .map(
+            (item) => `
         <li class="card">
           <h3>${item.title}</h3>
           <p>${item.body}</p>
         </li>`
-        )
-        .join('');
-    }
+          )
+          .join('')
+      : '<li class="empty">Советов пока нет.</li>';
 
     tipsTime.textContent = `updatedAt: ${formatTime(payload?.updatedAt)}`;
   }
@@ -75,8 +67,7 @@
   async function loadNews() {
     try {
       const res = await fetch('/api/news');
-      const data = await res.json();
-      renderNews(data);
+      renderNews(await res.json());
     } catch (err) {
       newsList.innerHTML = `<li class="error">Ошибка загрузки новостей: ${err.message}</li>`;
       newsTime.textContent = 'ошибка';
@@ -86,8 +77,7 @@
   async function loadTips() {
     try {
       const res = await fetch('/api/tips');
-      const data = await res.json();
-      renderTips(data);
+      renderTips(await res.json());
     } catch (err) {
       tipsList.innerHTML = `<li class="error">Ошибка загрузки советов: ${err.message}</li>`;
       tipsTime.textContent = 'ошибка';
@@ -115,20 +105,12 @@
       const reg = await navigator.serviceWorker.register('/sw.js');
       console.log('SW зарегистрирован, scope:', reg.scope);
 
-      const state =
-        reg.active?.state ||
-        reg.installing?.state ||
-        reg.waiting?.state ||
-        'registered';
-
-      swStatus.textContent = `OK · ${state}`;
-
       const worker = reg.installing || reg.waiting || reg.active;
-      if (worker) {
-        worker.addEventListener('statechange', () => {
-          swStatus.textContent = `OK · ${worker.state}`;
-        });
-      }
+      swStatus.textContent = `OK · ${worker?.state || 'registered'}`;
+
+      worker?.addEventListener('statechange', () => {
+        swStatus.textContent = `OK · ${worker.state}`;
+      });
 
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         swStatus.textContent = 'OK · controlling';
@@ -160,14 +142,8 @@
     installBtn.hidden = true;
   });
 
-  refreshBtn.addEventListener('click', () => {
-    refreshData();
-  });
-
-  reloadBtn.addEventListener('click', () => {
-    location.reload();
-  });
-
+  refreshBtn.addEventListener('click', refreshData);
+  reloadBtn.addEventListener('click', () => location.reload());
   window.addEventListener('online', () => setNetworkStatus(true));
   window.addEventListener('offline', () => setNetworkStatus(false));
 

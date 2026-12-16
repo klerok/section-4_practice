@@ -15,18 +15,16 @@ function escapeXml(str) {
     .replace(/'/g, "&apos;");
 }
 
-function generateWatermark(text, wight, height) {
+function generateWatermark(text, width, height) {
   const t = escapeXml(String(text).slice(0, 30));
-  const sw = Math.min(wight, 400);
+  const sw = Math.min(width, 400);
   const sh = Math.min(height, 48);
   return Buffer.from(
-    `
-    <svg width="${sw}" height="${sh}" xmlns="http://www.w3.org/2000/svg">
+    `<svg width="${sw}" height="${sh}" xmlns="http://www.w3.org/2000/svg">
       <rect width="${sw}" height="${sh}" rx="6" fill="rgba(0,0,0,0.45)"/>
       <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle"
             font-family="Arial" font-size="18" fill="rgba(255,255,255,0.9)">${t}</text>
-    </svg>
-    `
+    </svg>`
   );
 }
 
@@ -62,9 +60,7 @@ async function processImage(buffer, { watermarkText = "", quality = 80 } = {}) {
   const text = String(watermarkText).trim();
   if (text) {
     img = img.composite([
-      {
-        input: generateWatermark(text, info.width, info.height),
-      },
+      { input: generateWatermark(text, info.width, info.height) },
     ]);
   }
 

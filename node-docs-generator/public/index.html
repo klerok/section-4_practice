@@ -195,20 +195,9 @@
       }) + ' ₽';
     }
 
-    function currentStatus() {
-      return statusFilter.value;
-    }
-
-    function ordersUrl() {
-      const status = currentStatus();
-      return status ? `/api/orders?status=${encodeURIComponent(status)}` : '/api/orders';
-    }
-
-    function excelUrl() {
-      const status = currentStatus();
-      return status
-        ? `/api/orders/export/xlsx?status=${encodeURIComponent(status)}`
-        : '/api/orders/export/xlsx';
+    function withStatus(base) {
+      const status = statusFilter.value;
+      return status ? `${base}?status=${encodeURIComponent(status)}` : base;
     }
 
     function showError(message) {
@@ -220,7 +209,7 @@
       showError('');
       ordersBody.innerHTML = '<tr><td colspan="7">Загрузка…</td></tr>';
       try {
-        const res = await fetch(ordersUrl());
+        const res = await fetch(withStatus('/api/orders'));
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           throw new Error(data.error || `Ошибка ${res.status}`);
@@ -258,7 +247,7 @@
 
     statusFilter.addEventListener('change', loadOrders);
     exportExcelBtn.addEventListener('click', () => {
-      window.location.href = excelUrl();
+      window.location.href = withStatus('/api/orders/export/xlsx');
     });
 
     loadOrders();

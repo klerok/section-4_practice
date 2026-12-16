@@ -29,12 +29,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // API is handled by IndexedDB / Outbox — never cache /api/*
-  if (url.pathname.startsWith('/api/')) {
-    return;
-  }
-
-  if (event.request.method !== 'GET') {
+  if (url.pathname.startsWith('/api/') || event.request.method !== 'GET') {
     return;
   }
 

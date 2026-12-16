@@ -1,27 +1,14 @@
-/**
- * Общий модуль работы с chrome.storage для Web Clipper.
- * Clip: { id, type, text, title, url, createdAt, read }
- * type: 'quote' | 'page'
- */
-
 const DEFAULT_SETTINGS = {
   badgeColor: '#1f1f1f',
   maxItems: 50,
   autoMarkRead: true
 };
 
-/**
- * @returns {Promise<Array>}
- */
 export async function getClips() {
   const { clips = [] } = await chrome.storage.local.get({ clips: [] });
   return clips;
 }
 
-/**
- * @param {{ type: 'quote'|'page', text?: string, title?: string, url?: string }} data
- * @returns {Promise<{ added: boolean, reason?: string, clip?: object }>}
- */
 export async function addClip(data) {
   const clips = await getClips();
   const settings = await getSettings();
@@ -47,20 +34,13 @@ export async function addClip(data) {
     read: false
   };
 
-  let next = [newClip, ...clips];
   const maxItems = Number(settings.maxItems) || DEFAULT_SETTINGS.maxItems;
-  if (next.length > maxItems) {
-    // Новые записи в начале — обрезаем самые старые с конца
-    next = next.slice(0, maxItems);
-  }
+  const next = [newClip, ...clips].slice(0, maxItems);
 
   await chrome.storage.local.set({ clips: next });
   return { added: true, clip: newClip };
 }
 
-/**
- * @param {string} id
- */
 export async function removeClip(id) {
   const clips = await getClips();
   const next = clips.filter((clip) => clip.id !== id);
@@ -68,9 +48,6 @@ export async function removeClip(id) {
   return next;
 }
 
-/**
- * @param {string} id
- */
 export async function toggleClipRead(id) {
   const clips = await getClips();
   const next = clips.map((clip) =>
@@ -80,9 +57,6 @@ export async function toggleClipRead(id) {
   return next.find((clip) => clip.id === id) ?? null;
 }
 
-/**
- * Удаляет все прочитанные записи.
- */
 export async function clearReadClips() {
   const clips = await getClips();
   const next = clips.filter((clip) => !clip.read);
@@ -90,9 +64,6 @@ export async function clearReadClips() {
   return next;
 }
 
-/**
- * @returns {Promise<{ badgeColor: string, maxItems: number, autoMarkRead: boolean }>}
- */
 export async function getSettings() {
   const { settings } = await chrome.storage.sync.get({
     settings: { ...DEFAULT_SETTINGS }
@@ -103,9 +74,6 @@ export async function getSettings() {
   };
 }
 
-/**
- * @param {Partial<{ badgeColor: string, maxItems: number, autoMarkRead: boolean }>} settings
- */
 export async function saveSettings(settings) {
   const current = await getSettings();
   const next = {

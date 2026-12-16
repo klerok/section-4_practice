@@ -245,11 +245,6 @@ function drawDocHeader(doc, order, qrBuffer) {
   return Math.max(doc.y, qrY + qrSize + 20) + 10;
 }
 
-/**
- * @param {object} order
- * @param {string} verifyUrl
- * @param {import('http').ServerResponse} res
- */
 async function streamOrderPdf(order, verifyUrl, res) {
   const qrBuffer = await QRCode.toBuffer(verifyUrl, { width: 140, margin: 1 });
 

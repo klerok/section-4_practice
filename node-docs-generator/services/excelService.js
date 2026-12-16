@@ -65,10 +65,6 @@ function orderTotal(order) {
   );
 }
 
-/**
- * @param {Array} orders
- * @param {import('http').ServerResponse} res
- */
 async function streamOrdersExcel(orders, res) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "RPM Docs Service";

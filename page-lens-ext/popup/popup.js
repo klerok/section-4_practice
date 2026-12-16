@@ -1,8 +1,3 @@
-/**
- * Page Lens — Popup
- * Пульт управления: статистика, подсветка, список заметок
- */
-
 const pageMeta = document.getElementById('page-meta');
 const statusEl = document.getElementById('status');
 const statsEl = document.getElementById('stats');
@@ -14,7 +9,6 @@ const notesList = document.getElementById('notes-list');
 const notesEmpty = document.getElementById('notes-empty');
 
 let activeTabId = null;
-let currentHostname = null;
 let uiState = {
   widgetVisible: true,
   highlightHeadings: false,
@@ -25,7 +19,7 @@ async function sendToActiveTab(message) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) throw new Error('Активная вкладка не найдена');
   activeTabId = tab.id;
-  return await chrome.tabs.sendMessage(tab.id, message);
+  return chrome.tabs.sendMessage(tab.id, message);
 }
 
 function setUnavailable(reason) {
@@ -63,8 +57,7 @@ function renderStats(stats) {
     val.className = 'stat-value';
     val.textContent = value;
 
-    row.appendChild(lab);
-    row.appendChild(val);
+    row.append(lab, val);
     statsEl.appendChild(row);
   }
 
@@ -127,7 +120,6 @@ async function deleteNote(hostname) {
         payload: { hostname, text: '' }
       });
     } catch {
-      // вкладка могла быть системной / без content script
     }
   }
 
@@ -179,15 +171,10 @@ function renderNotes(notes) {
     delBtn.type = 'button';
     delBtn.className = 'danger';
     delBtn.textContent = 'Удалить';
-    delBtn.addEventListener('click', () => {
-      deleteNote(note.hostname);
-    });
+    delBtn.addEventListener('click', () => deleteNote(note.hostname));
 
-    actions.appendChild(openBtn);
-    actions.appendChild(delBtn);
-
-    li.appendChild(link);
-    li.appendChild(text);
+    actions.append(openBtn, delBtn);
+    li.append(link, text);
     if (meta.textContent) li.appendChild(meta);
     li.appendChild(actions);
     notesList.appendChild(li);
@@ -217,10 +204,21 @@ async function loadStats() {
       return;
     }
 
-    currentHostname = response.stats?.hostname || null;
     controlsSection.hidden = false;
     renderStats(response.stats);
     applyStateFromContent(response.state);
+  } catch {
+    setUnavailable('На этой странице инспектор недоступен');
+  }
+}
+
+async function sendHighlight(target, enabled) {
+  try {
+    const response = await sendToActiveTab({
+      type: 'SET_HIGHLIGHT',
+      payload: { target, enabled }
+    });
+    if (response?.ok) applyStateFromContent(response.state);
   } catch {
     setUnavailable('На этой странице инспектор недоступен');
   }
@@ -238,28 +236,12 @@ btnToggleWidget.addEventListener('click', async () => {
   }
 });
 
-btnHighlightHeadings.addEventListener('click', async () => {
-  try {
-    const response = await sendToActiveTab({
-      type: 'SET_HIGHLIGHT',
-      payload: { target: 'headings', enabled: !uiState.highlightHeadings }
-    });
-    if (response?.ok) applyStateFromContent(response.state);
-  } catch {
-    setUnavailable('На этой странице инспектор недоступен');
-  }
+btnHighlightHeadings.addEventListener('click', () => {
+  sendHighlight('headings', !uiState.highlightHeadings);
 });
 
-btnHighlightImages.addEventListener('click', async () => {
-  try {
-    const response = await sendToActiveTab({
-      type: 'SET_HIGHLIGHT',
-      payload: { target: 'images', enabled: !uiState.highlightImages }
-    });
-    if (response?.ok) applyStateFromContent(response.state);
-  } catch {
-    setUnavailable('На этой странице инспектор недоступен');
-  }
+btnHighlightImages.addEventListener('click', () => {
+  sendHighlight('images', !uiState.highlightImages);
 });
 
 loadStats();

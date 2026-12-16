@@ -121,14 +121,6 @@ button:disabled {
   background: #fff5f4;
 }
 
-.btn-link {
-  background: transparent;
-  color: var(--accent);
-  border: none;
-  padding: 0;
-  text-decoration: underline;
-}
-
 #error {
   display: none;
   margin-top: 0.85rem;

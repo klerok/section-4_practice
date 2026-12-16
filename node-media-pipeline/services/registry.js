@@ -15,7 +15,7 @@ async function readManifest() {
 }
 
 async function writeManifest(items) {
-  await fs.writeFile(MANIFEST_PATH, JSON.stringify(items, null), "utf-8");
+  await fs.writeFile(MANIFEST_PATH, JSON.stringify(items), "utf-8");
 }
 
 async function addItem(item) {

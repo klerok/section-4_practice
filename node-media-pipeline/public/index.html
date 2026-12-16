@@ -62,14 +62,9 @@
         qualityValue.textContent = qualityInput.value;
       });
 
-      function showError(message) {
-        errorBox.textContent = message;
-        errorBox.classList.add("visible");
-      }
-
-      function clearError() {
-        errorBox.textContent = "";
-        errorBox.classList.remove("visible");
+      function setError(message) {
+        errorBox.textContent = message || "";
+        errorBox.classList.toggle("visible", Boolean(message));
       }
 
       function formatBytes(bytes) {
@@ -138,34 +133,34 @@
           const items = await res.json();
           renderGallery(items);
         } catch (err) {
-          showError(err.message || "Ошибка загрузки галереи");
+          setError(err.message || "Ошибка загрузки галереи");
         }
       }
 
       async function deleteImage(id) {
-        clearError();
+        setError("");
         try {
           const res = await fetch("/api/images/" + encodeURIComponent(id), {
             method: "DELETE",
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) {
-            showError(data.error || "Не удалось удалить");
+            setError(data.error || "Не удалось удалить");
             return;
           }
           await loadGallery();
         } catch {
-          showError("Сеть недоступна при удалении");
+          setError("Сеть недоступна при удалении");
         }
       }
 
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        clearError();
+        setError("");
 
         const fileInput = document.getElementById("image");
         if (!fileInput.files.length) {
-          showError("Выберите файл");
+          setError("Выберите файл");
           return;
         }
 
@@ -183,7 +178,7 @@
           const data = await res.json().catch(() => ({}));
 
           if (!res.ok) {
-            showError(data.error || "Ошибка загрузки (" + res.status + ")");
+            setError(data.error || "Ошибка загрузки (" + res.status + ")");
             return;
           }
 
@@ -192,7 +187,7 @@
           qualityValue.textContent = "80";
           await loadGallery();
         } catch {
-          showError("Сеть недоступна при загрузке");
+          setError("Сеть недоступна при загрузке");
         } finally {
           submitBtn.disabled = false;
         }

@@ -6,6 +6,7 @@ const { streamOrdersExcel } = require("./services/excelService");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const ALLOWED_STATUSES = ["new", "paid", "cancelled"];
 
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -15,23 +16,22 @@ function filterOrders(status) {
 }
 
 function findOrder(id) {
-  const numericId = Number(id);
-  return orders.find((order) => order.id === numericId);
+  return orders.find((order) => order.id === Number(id));
 }
 
 function publicBaseUrl(req) {
-  const host = req.get("host");
-  return `${req.protocol}://${host}`;
+  return `${req.protocol}://${req.get("host")}`;
+}
+
+function statusError(status) {
+  if (!status || ALLOWED_STATUSES.includes(status)) return null;
+  return { error: "Некорректный status. Допустимо: new, paid, cancelled" };
 }
 
 app.get("/api/orders", (req, res) => {
   const { status } = req.query;
-  const allowed = ["new", "paid", "cancelled"];
-  if (status && !allowed.includes(status)) {
-    return res.status(400).json({
-      error: "Некорректный status. Допустимо: new, paid, cancelled",
-    });
-  }
+  const err = statusError(status);
+  if (err) return res.status(400).json(err);
 
   const list = filterOrders(status).map((order) => ({
     id: order.id,
@@ -49,12 +49,8 @@ app.get("/api/orders", (req, res) => {
 app.get("/api/orders/export/xlsx", async (req, res) => {
   try {
     const { status } = req.query;
-    const allowed = ["new", "paid", "cancelled"];
-    if (status && !allowed.includes(status)) {
-      return res.status(400).json({
-        error: "Некорректный status. Допустимо: new, paid, cancelled",
-      });
-    }
+    const err = statusError(status);
+    if (err) return res.status(400).json(err);
 
     const list = filterOrders(status);
     if (list.length === 0) {
@@ -100,16 +96,18 @@ app.get("/api/orders/:id/pdf", async (req, res) => {
     const download =
       req.query.download === "1" || req.query.download === "true";
     const filename = `order-${order.number}.pdf`;
-    const disposition = download
-      ? `attachment; filename="${filename}"`
-      : `inline; filename="${filename}"`;
-
-    const verifyUrl = `${publicBaseUrl(req)}/api/orders/${order.id}`;
 
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", disposition);
+    res.setHeader(
+      "Content-Disposition",
+      `${download ? "attachment" : "inline"}; filename="${filename}"`
+    );
 
-    await streamOrderPdf(order, verifyUrl, res);
+    await streamOrderPdf(
+      order,
+      `${publicBaseUrl(req)}/api/orders/${order.id}`,
+      res
+    );
   } catch (err) {
     console.error("PDF export error:", err);
     if (!res.headersSent) {

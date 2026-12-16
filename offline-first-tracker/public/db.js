@@ -20,7 +20,6 @@ export function openDB() {
   });
 }
 
-/** Run one IndexedDB request inside a transaction and wait for commit. */
 export async function runStore(storeName, mode, action) {
   const db = await openDB();
   return new Promise((resolve, reject) => {
@@ -37,8 +36,6 @@ export async function runStore(storeName, mode, action) {
   });
 }
 
-// --- tasks ---
-
 export function getAllTasks() {
   return runStore('tasks', 'readonly', (store) => store.getAll());
 }
@@ -51,10 +48,6 @@ export function deleteTaskLocal(id) {
   return runStore('tasks', 'readwrite', (store) => store.delete(id));
 }
 
-/**
- * Merge server list into local store without wiping pending local tasks.
- * Pending tasks (and ids still sitting in outbox) stay until synced.
- */
 export async function replaceAllSyncedTasks(serverTasks) {
   const db = await openDB();
   return new Promise((resolve, reject) => {
@@ -71,10 +64,9 @@ export async function replaceAllSyncedTasks(serverTasks) {
 
       const localReq = tasksStore.getAll();
       localReq.onsuccess = () => {
-        const localTasks = localReq.result || [];
         const keepLocal = new Map();
 
-        for (const task of localTasks) {
+        for (const task of localReq.result || []) {
           if (task.syncStatus === 'pending' || pendingIds.has(task.id)) {
             keepLocal.set(task.id, task);
           }
@@ -101,8 +93,6 @@ export async function replaceAllSyncedTasks(serverTasks) {
     tx.onerror = () => reject(tx.error);
   });
 }
-
-// --- outbox ---
 
 export function enqueueOp(op) {
   return runStore('outbox', 'readwrite', (store) => store.add(op));

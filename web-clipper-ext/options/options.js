@@ -25,9 +25,7 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
 
   let maxItems = Number(maxItemsInput.value);
-  if (Number.isNaN(maxItems)) {
-    maxItems = 50;
-  }
+  if (Number.isNaN(maxItems)) maxItems = 50;
   maxItems = Math.min(200, Math.max(10, Math.round(maxItems)));
   maxItemsInput.value = String(maxItems);
 

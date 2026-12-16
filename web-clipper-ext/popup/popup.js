@@ -64,7 +64,6 @@ function getFilteredClips() {
   return clips.filter((clip) => {
     if (activeFilter === 'unread' && clip.read) return false;
     if (activeFilter === 'quotes' && clip.type !== 'quote') return false;
-
     if (!q) return true;
 
     const haystack = [clip.text, clip.title, clip.url]
@@ -232,9 +231,7 @@ async function copyClip(id) {
   }
 }
 
-els.saveTabBtn.addEventListener('click', () => {
-  saveCurrentTab();
-});
+els.saveTabBtn.addEventListener('click', () => saveCurrentTab());
 
 els.searchInput.addEventListener('input', () => {
   searchQuery = els.searchInput.value;
@@ -262,21 +259,12 @@ els.list.addEventListener('click', async (event) => {
 
   if (action === 'open') {
     await openClip(id);
-    return;
-  }
-
-  if (action === 'toggle-read') {
+  } else if (action === 'toggle-read') {
     await toggleClipRead(id);
     await refresh();
-    return;
-  }
-
-  if (action === 'copy') {
+  } else if (action === 'copy') {
     await copyClip(id);
-    return;
-  }
-
-  if (action === 'delete') {
+  } else if (action === 'delete') {
     await removeClip(id);
     await refresh();
   }

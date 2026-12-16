@@ -21,9 +21,8 @@ function ensureDataFile() {
 
 function readTasks() {
   ensureDataFile();
-  const raw = fs.readFileSync(DATA_FILE, 'utf8');
   try {
-    const data = JSON.parse(raw);
+    const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     return Array.isArray(data) ? data : [];
   } catch {
     return [];
@@ -48,8 +47,6 @@ app.post('/api/tasks', (req, res) => {
 
   const tasks = readTasks();
   const existing = tasks.find((t) => t.id === id);
-
-  // Idempotency: same client id → return existing, no duplicate
   if (existing) {
     return res.status(200).json(existing);
   }
@@ -83,7 +80,6 @@ app.patch('/api/tasks/:id', (req, res) => {
   if (priority !== undefined) current.priority = priority;
   current.updatedAt = updatedAt || new Date().toISOString();
 
-  tasks[index] = current;
   writeTasks(tasks);
   res.json(current);
 });
@@ -92,13 +88,11 @@ app.delete('/api/tasks/:id', (req, res) => {
   const tasks = readTasks();
   const index = tasks.findIndex((t) => t.id === req.params.id);
 
-  // Idempotent delete: already gone → still OK
-  if (index === -1) {
-    return res.status(204).end();
+  if (index !== -1) {
+    tasks.splice(index, 1);
+    writeTasks(tasks);
   }
 
-  tasks.splice(index, 1);
-  writeTasks(tasks);
   res.status(204).end();
 });
 

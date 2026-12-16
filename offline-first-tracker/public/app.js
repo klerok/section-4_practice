@@ -59,6 +59,14 @@ function priorityLabel(priority) {
   return 'Средний';
 }
 
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
 function renderTasks(tasks) {
   els.list.innerHTML = '';
 
@@ -71,13 +79,9 @@ function renderTasks(tasks) {
 
   for (const task of sorted) {
     const li = document.createElement('li');
+    const pending = task.syncStatus === 'pending';
     li.className = `task-item${task.done ? ' is-done' : ''}`;
     li.dataset.id = task.id;
-
-    const pending = task.syncStatus === 'pending';
-    const badgeClass = pending ? 'badge-pending' : 'badge-synced';
-    const badgeText = pending ? 'Ожидает отправки' : 'Синхронизировано';
-
     li.innerHTML = `
       <label class="task-check">
         <input type="checkbox" data-action="toggle" ${task.done ? 'checked' : ''} />
@@ -85,28 +89,30 @@ function renderTasks(tasks) {
       </label>
       <div class="task-meta">
         <span class="priority priority-${task.priority}">${priorityLabel(task.priority)}</span>
-        <span class="badge ${badgeClass}">${badgeText}</span>
+        <span class="badge ${pending ? 'badge-pending' : 'badge-synced'}">${
+          pending ? 'Ожидает отправки' : 'Синхронизировано'
+        }</span>
         <button type="button" class="btn-danger" data-action="delete" aria-label="Удалить">Удалить</button>
       </div>
     `;
-
     els.list.appendChild(li);
   }
 }
 
-function escapeHtml(text) {
-  return String(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
 async function refreshUI() {
-  const tasks = await getAllTasks();
-  renderTasks(tasks);
+  renderTasks(await getAllTasks());
   await updateQueueCount();
   updateNetworkUI();
+}
+
+async function pullFromServer() {
+  try {
+    const response = await fetch('/api/tasks');
+    if (!response.ok) return;
+    await replaceAllSyncedTasks(await response.json());
+  } catch {
+    addLog('Не удалось получить список с сервера');
+  }
 }
 
 async function runSync(reason) {
@@ -144,15 +150,17 @@ async function runSync(reason) {
   await refreshUI();
 }
 
-async function pullFromServer() {
-  try {
-    const response = await fetch('/api/tasks');
-    if (!response.ok) return;
-    const serverTasks = await response.json();
-    await replaceAllSyncedTasks(serverTasks);
-  } catch {
-    addLog('Не удалось получить список с сервера');
-  }
+async function enqueueAndMaybeSync(type, taskId, payload, reason, onlineMsg, offlineMsg) {
+  await enqueueOp({
+    type,
+    taskId,
+    payload,
+    createdAt: Date.now(),
+    retries: 0,
+  });
+  addLog(navigator.onLine ? onlineMsg : offlineMsg);
+  await refreshUI();
+  if (navigator.onLine) await runSync(reason);
 }
 
 async function createTask(title, priority) {
@@ -166,22 +174,14 @@ async function createTask(title, priority) {
   };
 
   await putTask(task);
-  await enqueueOp({
-    type: 'CREATE',
-    taskId: task.id,
-    payload: task,
-    createdAt: Date.now(),
-    retries: 0,
-  });
-
-  addLog(
-    navigator.onLine
-      ? `CREATE добавлен в очередь: «${task.title}»`
-      : `Офлайн: операция CREATE добавлена в очередь`
+  await enqueueAndMaybeSync(
+    'CREATE',
+    task.id,
+    task,
+    'after-create',
+    `CREATE добавлен в очередь: «${task.title}»`,
+    'Офлайн: операция CREATE добавлена в очередь'
   );
-
-  await refreshUI();
-  if (navigator.onLine) await runSync('after-create');
 }
 
 async function toggleTask(id) {
@@ -197,45 +197,26 @@ async function toggleTask(id) {
   };
 
   await putTask(updated);
-  await enqueueOp({
-    type: 'UPDATE',
-    taskId: updated.id,
-    payload: updated,
-    createdAt: Date.now(),
-    retries: 0,
-  });
-
-  addLog(
-    navigator.onLine
-      ? `UPDATE добавлен в очередь: «${updated.title}»`
-      : `Офлайн: операция UPDATE добавлена в очередь`
+  await enqueueAndMaybeSync(
+    'UPDATE',
+    updated.id,
+    updated,
+    'after-update',
+    `UPDATE добавлен в очередь: «${updated.title}»`,
+    'Офлайн: операция UPDATE добавлена в очередь'
   );
-
-  await refreshUI();
-  if (navigator.onLine) await runSync('after-update');
 }
 
 async function removeTask(id) {
-  const tasks = await getAllTasks();
-  const task = tasks.find((t) => t.id === id);
-
   await deleteTaskLocal(id);
-  await enqueueOp({
-    type: 'DELETE',
-    taskId: id,
-    payload: task ? { id } : { id },
-    createdAt: Date.now(),
-    retries: 0,
-  });
-
-  addLog(
-    navigator.onLine
-      ? `DELETE добавлен в очередь (${id.slice(0, 8)}…)`
-      : `Офлайн: операция DELETE добавлена в очередь`
+  await enqueueAndMaybeSync(
+    'DELETE',
+    id,
+    { id },
+    'after-delete',
+    `DELETE добавлен в очередь (${id.slice(0, 8)}…)`,
+    'Офлайн: операция DELETE добавлена в очередь'
   );
-
-  await refreshUI();
-  if (navigator.onLine) await runSync('after-delete');
 }
 
 function registerSW() {
@@ -264,8 +245,7 @@ els.list.addEventListener('click', async (event) => {
 
 els.list.addEventListener('change', async (event) => {
   const input = event.target;
-  if (!(input instanceof HTMLInputElement)) return;
-  if (input.dataset.action !== 'toggle') return;
+  if (!(input instanceof HTMLInputElement) || input.dataset.action !== 'toggle') return;
   const item = input.closest('.task-item');
   if (!item) return;
   await toggleTask(item.dataset.id);
@@ -290,8 +270,6 @@ window.addEventListener('offline', () => {
 async function bootstrap() {
   registerSW();
   updateNetworkUI();
-
-  // Local-first: paint from IndexedDB immediately
   await refreshUI();
   addLog('Загружены локальные задачи из IndexedDB');
 

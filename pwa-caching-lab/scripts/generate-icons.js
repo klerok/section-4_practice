@@ -2,18 +2,19 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
+const CRC_TABLE = new Uint32Array(256);
+for (let n = 0; n < 256; n++) {
+  let x = n;
+  for (let k = 0; k < 8; k++) {
+    x = x & 1 ? 0xedb88320 ^ (x >>> 1) : x >>> 1;
+  }
+  CRC_TABLE[n] = x >>> 0;
+}
+
 function crc32(buf) {
   let c = 0xffffffff;
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let x = n;
-    for (let k = 0; k < 8; k++) {
-      x = x & 1 ? 0xedb88320 ^ (x >>> 1) : x >>> 1;
-    }
-    table[n] = x >>> 0;
-  }
   for (let i = 0; i < buf.length; i++) {
-    c = table[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   }
   return (c ^ 0xffffffff) >>> 0;
 }
@@ -30,26 +31,22 @@ function chunk(type, data) {
 function createPng(size, rgb) {
   const [r, g, b] = rgb;
   const raw = Buffer.alloc((size * 3 + 1) * size);
+  const cx = size / 2;
+  const cy = size / 2;
+  const ringRadius = size * 0.28;
+  const ringWidth = size * 0.06;
+  const coreRadius = size * 0.12;
 
   for (let y = 0; y < size; y++) {
     const row = y * (size * 3 + 1);
     raw[row] = 0;
     for (let x = 0; x < size; x++) {
       const i = row + 1 + x * 3;
-      const cx = size / 2;
-      const cy = size / 2;
       const d = Math.hypot(x - cx, y - cy);
-      const ring = Math.abs(d - size * 0.28) < size * 0.06;
-      const core = d < size * 0.12;
-      if (ring || core) {
-        raw[i] = 255;
-        raw[i + 1] = 255;
-        raw[i + 2] = 255;
-      } else {
-        raw[i] = r;
-        raw[i + 1] = g;
-        raw[i + 2] = b;
-      }
+      const bright = Math.abs(d - ringRadius) < ringWidth || d < coreRadius;
+      raw[i] = bright ? 255 : r;
+      raw[i + 1] = bright ? 255 : g;
+      raw[i + 2] = bright ? 255 : b;
     }
   }
 
@@ -59,9 +56,6 @@ function createPng(size, rgb) {
   ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8;
   ihdr[9] = 2;
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
 
   return Buffer.concat([
     signature,

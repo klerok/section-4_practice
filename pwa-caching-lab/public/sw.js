@@ -13,6 +13,16 @@ const APP_SHELL = [
   '/icons/icon-512.png'
 ];
 
+const STATIC_EXT =
+  /\.(css|js|png|jpe?g|webp|svg|ico|woff2?|ttf|webmanifest)$/;
+
+function offlineJson() {
+  return new Response(JSON.stringify({ offline: true, items: [] }), {
+    status: 503,
+    headers: { 'Content-Type': 'application/json' }
+  });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) => cache.addAll(APP_SHELL))
@@ -63,9 +73,7 @@ async function staleWhileRevalidate(request, event) {
     .catch(() => null);
 
   if (cached) {
-    if (event) {
-      event.waitUntil(networkPromise);
-    }
+    event?.waitUntil(networkPromise);
     return cached;
   }
 
@@ -98,30 +106,11 @@ async function handleNavigation(request) {
   }
 }
 
-function isStaticAsset(pathname) {
-  return (
-    pathname.endsWith('.css') ||
-    pathname.endsWith('.js') ||
-    pathname.endsWith('.png') ||
-    pathname.endsWith('.jpg') ||
-    pathname.endsWith('.jpeg') ||
-    pathname.endsWith('.webp') ||
-    pathname.endsWith('.svg') ||
-    pathname.endsWith('.ico') ||
-    pathname.endsWith('.woff') ||
-    pathname.endsWith('.woff2') ||
-    pathname.endsWith('.ttf') ||
-    pathname.endsWith('.webmanifest')
-  );
-}
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-
   if (url.protocol.startsWith('chrome-extension')) return;
   if (url.origin !== self.location.origin) return;
 
@@ -131,32 +120,16 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.pathname === '/api/news') {
-    event.respondWith(
-      networkFirst(request).catch(
-        () =>
-          new Response(JSON.stringify({ offline: true, items: [] }), {
-            status: 503,
-            headers: { 'Content-Type': 'application/json' }
-          })
-      )
-    );
+    event.respondWith(networkFirst(request).catch(offlineJson));
     return;
   }
 
   if (url.pathname === '/api/tips') {
-    event.respondWith(
-      staleWhileRevalidate(request, event).catch(
-        () =>
-          new Response(JSON.stringify({ offline: true, items: [] }), {
-            status: 503,
-            headers: { 'Content-Type': 'application/json' }
-          })
-      )
-    );
+    event.respondWith(staleWhileRevalidate(request, event).catch(offlineJson));
     return;
   }
 
-  if (isStaticAsset(url.pathname)) {
+  if (STATIC_EXT.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
   }
 });

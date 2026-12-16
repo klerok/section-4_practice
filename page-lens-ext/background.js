@@ -1,8 +1,3 @@
-/**
- * Page Lens — Service Worker
- * Хранение заметок по доменам в chrome.storage.local
- */
-
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message?.type) return;
 
